@@ -5,13 +5,11 @@ import {
   getDailyDelulu,
   getDailyDeluluIndex,
 } from '../../data/dailyDelulu';
-import { pickRealityCheckQuestion, REALITY_CHECK_QUESTIONS } from '../../data/realityChecks';
 import { evaluateSignBadges, isLateNightPlay } from '../badges';
 import {
-  applyRealityCheckResult,
   applySignResult,
-  canUseRealityCheck,
   createInitialGameState,
+  getReactionTypeForPoints,
   validateSignInput,
 } from '../gameEngine';
 import { rollRareEvent } from '../rareEvents';
@@ -34,76 +32,15 @@ describe('Daily Delulu', () => {
   });
 });
 
-describe('Reality Check', () => {
-  it('provides at least 10 questions and avoids repeats while available', () => {
-    expect(REALITY_CHECK_QUESTIONS.length).toBeGreaterThanOrEqual(10);
-    const first = REALITY_CHECK_QUESTIONS[0];
-    expect(first).toBeDefined();
-    if (!first) {
-      return;
-    }
-
-    const next = pickRealityCheckQuestion([first.id], () => 0);
-    expect(next.id).not.toBe(first.id);
-  });
-
-  it('applies -10 for grounded and +8 for dodging, capped at 2 per game', () => {
-    const questionA = REALITY_CHECK_QUESTIONS[0];
-    const questionB = REALITY_CHECK_QUESTIONS[1];
-    const questionC = REALITY_CHECK_QUESTIONS[2];
-    if (!questionA || !questionB || !questionC) {
-      throw new Error('Missing Reality Check fixtures');
-    }
-
-    let state = createInitialGameState();
-    state = applySignResult(
-      state,
-      'They smiled',
-      { points: 15, roast: 'Just a smile.', source: 'ai' },
-      's1',
-      { rng: () => 0.99, now: new Date(2026, 5, 1, 14, 0) },
-    );
-    expect(canUseRealityCheck(state)).toBe(true);
-
-    state = applyRealityCheckResult(state, questionA, 'grounded', 'rc1');
-    expect(state.score).toBe(5);
-    expect(state.realityChecksUsed).toBe(1);
-
-    state = applyRealityCheckResult(state, questionB, 'dodging', 'rc2');
-    expect(state.score).toBe(13);
-    expect(state.realityChecksUsed).toBe(2);
-    expect(canUseRealityCheck(state)).toBe(false);
-
-    const ignored = applyRealityCheckResult(state, questionC, 'dodging', 'rc3');
-    expect(ignored).toBe(state);
-  });
-
-  it('clamps grounded answers at 0 and ends game if dodging pushes score to 100', () => {
-    const question = REALITY_CHECK_QUESTIONS[0];
-    if (!question) {
-      throw new Error('Missing Reality Check fixture');
-    }
-
-    let lowState = createInitialGameState();
-    lowState = applyRealityCheckResult(lowState, question, 'grounded', 'rc1');
-    expect(lowState.score).toBe(0);
-
-    let highState = createInitialGameState();
-    for (let i = 1; i <= 4; i += 1) {
-      highState = applySignResult(
-        highState,
-        `Sign ${i}`,
-        { points: 24, roast: 'Big reach', source: 'ai' },
-        `s${i}`,
-        { rng: () => 0.99, now: new Date(2026, 5, 1, 14, 0) },
-      );
-    }
-    expect(highState.score).toBe(96);
-
-    const finished = applyRealityCheckResult(highState, question, 'dodging', 'rc2');
-    expect(finished.score).toBe(100);
-    expect(finished.status).toBe('finished');
-    expect(finished.endReason).toBe('max_score');
+describe('Reaction emoji classification', () => {
+  it('maps low non-delulu scores to love, high scores to laugh, and skips 0 safety replies', () => {
+    expect(getReactionTypeForPoints(0)).toBeNull();
+    expect(getReactionTypeForPoints(3)).toBe('love');
+    expect(getReactionTypeForPoints(5)).toBe('love');
+    expect(getReactionTypeForPoints(6)).toBeNull();
+    expect(getReactionTypeForPoints(19)).toBeNull();
+    expect(getReactionTypeForPoints(20)).toBe('laugh');
+    expect(getReactionTypeForPoints(25)).toBe('laugh');
   });
 });
 

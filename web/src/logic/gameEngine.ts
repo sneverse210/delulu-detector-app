@@ -1,5 +1,4 @@
 import { GAME_CONFIG, SCORE_TIERS } from '../config/gameConfig';
-import type { RealityCheckQuestion } from '../data/realityChecks';
 import { evaluateSignBadges, mergeBadges, type Badge } from './badges';
 import { rollRareEvent, type AppliedRareEvent } from './rareEvents';
 
@@ -23,29 +22,13 @@ export interface SignEntry {
   readonly earnedBadges: readonly Badge[];
 }
 
-export type RealityCheckChoice = 'grounded' | 'dodging';
-
-export interface RealityCheckEntry {
-  readonly id: string;
-  readonly questionId: string;
-  readonly question: string;
-  readonly answer: string;
-  readonly choice: RealityCheckChoice;
-  readonly delta: number;
-}
-
-export type FeedItem =
-  | { readonly kind: 'sign'; readonly entry: SignEntry }
-  | { readonly kind: 'reality_check'; readonly entry: RealityCheckEntry };
+export type ReactionKind = 'laugh' | 'love';
 
 export type GameStatus = 'playing' | 'finished';
 export type GameEndReason = 'max_signs' | 'max_score' | 'locked' | null;
 
 export interface GameState {
   readonly entries: readonly SignEntry[];
-  readonly feed: readonly FeedItem[];
-  readonly realityChecksUsed: number;
-  readonly usedRealityCheckIds: readonly string[];
   readonly badges: readonly Badge[];
   readonly score: number;
   readonly status: GameStatus;
@@ -63,9 +46,6 @@ export interface ApplySignOptions {
 export function createInitialGameState(): GameState {
   return {
     entries: [],
-    feed: [],
-    realityChecksUsed: 0,
-    usedRealityCheckIds: [],
     badges: [],
     score: GAME_CONFIG.minScore,
     status: 'playing',
@@ -122,12 +102,21 @@ export function isSafetyPoints(points: number): boolean {
   return points === GAME_CONFIG.safetySignPoints;
 }
 
-export function canLockResult(state: GameState): boolean {
-  return state.status === 'playing' && state.entries.length >= 1;
+export function getReactionTypeForPoints(points: number): ReactionKind | null {
+  if (points <= GAME_CONFIG.safetySignPoints) {
+    return null;
+  }
+  if (points >= GAME_CONFIG.highDeluluThreshold) {
+    return 'laugh';
+  }
+  if (points <= GAME_CONFIG.lowDeluluMax) {
+    return 'love';
+  }
+  return null;
 }
 
-export function canUseRealityCheck(state: GameState): boolean {
-  return state.status === 'playing' && state.realityChecksUsed < GAME_CONFIG.maxRealityChecks;
+export function canLockResult(state: GameState): boolean {
+  return state.status === 'playing' && state.entries.length >= 1;
 }
 
 export function applySignResult(
@@ -160,7 +149,6 @@ export function applySignResult(
   };
 
   const nextEntries = [...state.entries, entry];
-  const nextFeed: FeedItem[] = [...state.feed, { kind: 'sign', entry }];
   const nextBadges = mergeBadges(state.badges, signBadges);
   const nextScore = safety ? state.score : clampScore(state.score + finalPoints);
 
@@ -168,7 +156,6 @@ export function applySignResult(
     return {
       ...state,
       entries: nextEntries,
-      feed: nextFeed,
       badges: nextBadges,
       score: GAME_CONFIG.maxScore,
       status: 'finished',
@@ -180,7 +167,6 @@ export function applySignResult(
     return {
       ...state,
       entries: nextEntries,
-      feed: nextFeed,
       badges: nextBadges,
       score: nextScore,
       status: 'finished',
@@ -191,62 +177,10 @@ export function applySignResult(
   return {
     ...state,
     entries: nextEntries,
-    feed: nextFeed,
     badges: nextBadges,
     score: nextScore,
     status: 'playing',
     endReason: null,
-  };
-}
-
-export function applyRealityCheckResult(
-  state: GameState,
-  question: RealityCheckQuestion,
-  choice: RealityCheckChoice,
-  id: string,
-): GameState {
-  if (!canUseRealityCheck(state)) {
-    return state;
-  }
-
-  const delta =
-    choice === 'grounded'
-      ? GAME_CONFIG.realityCheckGroundedDelta
-      : GAME_CONFIG.realityCheckDodgingDelta;
-  const answer = choice === 'grounded' ? question.groundedAnswer : question.dodgingAnswer;
-  const nextScore = clampScore(state.score + delta);
-
-  const entry: RealityCheckEntry = {
-    id,
-    questionId: question.id,
-    question: question.question,
-    answer,
-    choice,
-    delta,
-  };
-
-  const nextFeed: FeedItem[] = [...state.feed, { kind: 'reality_check', entry }];
-  const nextUsedIds = [...state.usedRealityCheckIds, question.id];
-  const nextUsedCount = state.realityChecksUsed + 1;
-
-  if (nextScore >= GAME_CONFIG.maxScore) {
-    return {
-      ...state,
-      feed: nextFeed,
-      realityChecksUsed: nextUsedCount,
-      usedRealityCheckIds: nextUsedIds,
-      score: GAME_CONFIG.maxScore,
-      status: 'finished',
-      endReason: 'max_score',
-    };
-  }
-
-  return {
-    ...state,
-    feed: nextFeed,
-    realityChecksUsed: nextUsedCount,
-    usedRealityCheckIds: nextUsedIds,
-    score: nextScore,
   };
 }
 

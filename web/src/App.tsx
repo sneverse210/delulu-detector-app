@@ -4,14 +4,11 @@ import { GameScreen } from './components/GameScreen';
 import { HomeScreen } from './components/HomeScreen';
 import { ResultScreen } from './components/ResultScreen';
 import { GAME_CONFIG } from './config/gameConfig';
-import type { RealityCheckQuestion } from './data/realityChecks';
 import {
-  applyRealityCheckResult,
   applySignResult,
   createInitialGameState,
   lockGameResult,
   type GameState,
-  type RealityCheckChoice,
 } from './logic/gameEngine';
 import { analyzeSign } from './services/analyzeClient';
 
@@ -41,6 +38,10 @@ export function App() {
   }, [muted]);
 
   useEffect(() => {
+    return soundEngine.bindGestureUnlock();
+  }, []);
+
+  useEffect(() => {
     if (screen === 'game' && gameState.status === 'finished') {
       setScreen('result');
     }
@@ -48,9 +49,7 @@ export function App() {
 
   useEffect(() => {
     if (prevScreenRef.current !== 'result' && screen === 'result') {
-      const hasScoreActivity =
-        gameState.entries.some((entry) => !entry.isSafetyReply) ||
-        gameState.feed.some((item) => item.kind === 'reality_check');
+      const hasScoreActivity = gameState.entries.some((entry) => !entry.isSafetyReply);
       if (hasScoreActivity) {
         if (gameState.score >= GAME_CONFIG.maxScore) {
           soundEngine.playMaxDeluluSiren();
@@ -60,7 +59,7 @@ export function App() {
       }
     }
     prevScreenRef.current = screen;
-  }, [screen, gameState.score, gameState.entries, gameState.feed]);
+  }, [screen, gameState.score, gameState.entries]);
 
   useEffect(() => {
     const latestEntry = gameState.entries[gameState.entries.length - 1];
@@ -151,14 +150,6 @@ export function App() {
     }
   };
 
-  const handleRealityCheck = (question: RealityCheckQuestion, choice: RealityCheckChoice): void => {
-    soundEngine.unlock();
-    soundEngine.playRealityCheck();
-    entryCounterRef.current += 1;
-    const checkId = `rc-${entryCounterRef.current}`;
-    setGameState((prev) => applyRealityCheckResult(prev, question, choice, checkId));
-  };
-
   const handleLockResult = (): void => {
     soundEngine.unlock();
     soundEngine.playBlip();
@@ -198,7 +189,6 @@ export function App() {
       muted={muted}
       onToggleMute={handleToggleMute}
       onSubmitSign={handleSubmitSign}
-      onRealityCheck={handleRealityCheck}
       onLockResult={handleLockResult}
     />
   );
