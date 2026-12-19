@@ -43,6 +43,9 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '');
   return {
     base: '/delulu-detector-app/',
+    build: {
+      assetsInlineLimit: 0,
+    },
     plugins: [react(), tailwindcss(), cspMetaPlugin(env.VITE_API_URL)],
   };
 });
