@@ -1,0 +1,130 @@
+@import 'tailwindcss';
+
+:root {
+  --delulu-black: #000000;
+  --delulu-pink: #fc036b;
+  --delulu-white: #ffffff;
+}
+
+* {
+  box-sizing: border-box;
+  border-radius: 0;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--delulu-black);
+  color: var(--delulu-white);
+  font-family: 'VT323', monospace;
+  -webkit-font-smoothing: none;
+}
+
+.font-pixel-heading {
+  font-family: 'Press Start 2P', monospace;
+  line-height: 1.5;
+}
+
+.font-pixel-body {
+  font-family: 'VT323', monospace;
+  line-height: 1.25;
+}
+
+.pixel-border-pink {
+  border: 4px solid var(--delulu-pink);
+}
+
+.pixel-border-white {
+  border: 4px solid var(--delulu-white);
+}
+
+.pixel-border-black {
+  border: 4px solid var(--delulu-black);
+}
+
+.pixel-shadow-pink {
+  box-shadow: 4px 4px 0 var(--delulu-pink);
+}
+
+.pixel-shadow-white {
+  box-shadow: 4px 4px 0 var(--delulu-white);
+}
+
+.pixel-shadow-black {
+  box-shadow: 4px 4px 0 var(--delulu-black);
+}
+
+.pixel-btn-primary {
+  background-color: var(--delulu-pink);
+  color: var(--delulu-black);
+  border: 4px solid var(--delulu-white);
+  box-shadow: 4px 4px 0 var(--delulu-white);
+  min-height: 44px;
+  min-width: 44px;
+  cursor: pointer;
+  transition: transform 80ms steps(2);
+}
+
+.pixel-btn-primary:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+}
+
+.pixel-btn-primary:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--delulu-white);
+}
+
+.pixel-btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pixel-btn-secondary {
+  background-color: var(--delulu-black);
+  color: var(--delulu-white);
+  border: 4px solid var(--delulu-pink);
+  box-shadow: 4px 4px 0 var(--delulu-pink);
+  min-height: 44px;
+  min-width: 44px;
+  cursor: pointer;
+  transition: transform 80ms steps(2);
+}
+
+.pixel-btn-secondary:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+}
+
+.pixel-btn-secondary:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--delulu-pink);
+}
+
+.pixel-btn-secondary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pixel-focus:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--delulu-white);
+  outline-offset: 2px;
+}
+
+.pixel-btn-primary:focus-visible {
+  outline: 3px solid var(--delulu-pink);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
