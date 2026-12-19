@@ -1,0 +1,2 @@
+GEMINI_API_KEY=replace-with-your-gemini-api-key
+ALLOWED_ORIGIN=http://localhost:5173

@@ -1,0 +1,18 @@
+name = "delulu-detector-worker"
+main = "src/index.ts"
+compatibility_date = "2026-08-04"
+
+[observability]
+enabled = false
+
+[vars]
+GEMINI_MODEL = "gemini-3.1-flash-lite"
+ALLOWED_ORIGIN = "https://sneverse210.github.io"
+
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+
+[ratelimits.simple]
+limit = 10
+period = 60
